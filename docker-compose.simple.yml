@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  # Spring Boot Backend (with H2 in-memory database)
+  backend:
+    build:
+      context: ./quizserver
+      dockerfile: Dockerfile
+    container_name: quizmaster-backend-simple
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: h2
+      SPRING_DATASOURCE_URL: jdbc:h2:mem:testdb
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.h2.Driver
+      SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.H2Dialect
+      SPRING_JPA_HIBERNATE_DDL_AUTO: create-drop
+      SPRING_H2_CONSOLE_ENABLED: true
+    ports:
+      - "8080:8080"
+    networks:
+      - quizmaster-network
+
+  # Angular Frontend
+  frontend:
+    build:
+      context: ./quizuiweb
+      dockerfile: Dockerfile
+    container_name: quizmaster-frontend-simple
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - quizmaster-network
+
+networks:
+  quizmaster-network:
+    driver: bridge

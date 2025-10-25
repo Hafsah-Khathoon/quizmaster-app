@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  # MySQL Database
+  database:
+    image: mysql:8.0
+    container_name: quizmaster-db-dev
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: quizdb
+      MYSQL_USER: quizuser
+      MYSQL_PASSWORD: quizpassword
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_dev_data:/var/lib/mysql
+    networks:
+      - quizmaster-dev-network
+
+  # Spring Boot Backend (Development)
+  backend:
+    build:
+      context: ./quizserver
+      dockerfile: Dockerfile
+    container_name: quizmaster-backend-dev
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:mysql://database:3306/quizdb
+      SPRING_DATASOURCE_USERNAME: quizuser
+      SPRING_DATASOURCE_PASSWORD: quizpassword
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: true
+      LOGGING_LEVEL_ROOT: INFO
+    ports:
+      - "8080:8080"
+    depends_on:
+      - database
+    networks:
+      - quizmaster-dev-network
+    volumes:
+      - ./quizserver/src:/app/src:ro
+
+  # Angular Frontend (Development with hot reload)
+  frontend:
+    image: node:18-alpine
+    container_name: quizmaster-frontend-dev
+    working_dir: /app
+    command: sh -c "npm install && npm start -- --host 0.0.0.0 --port 4200"
+    ports:
+      - "4200:4200"
+    volumes:
+      - ./quizuiweb:/app
+      - /app/node_modules
+    networks:
+      - quizmaster-dev-network
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+
+volumes:
+  mysql_dev_data:
+    driver: local
+
+networks:
+  quizmaster-dev-network:
+    driver: bridge

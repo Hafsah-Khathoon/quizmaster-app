@@ -1,0 +1,16 @@
+services:
+  # Angular Frontend Only (uses mock data)
+  frontend:
+    build:
+      context: ./quizuiweb
+      dockerfile: Dockerfile
+    container_name: quizmaster-frontend-only
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    networks:
+      - quizmaster-network
+
+networks:
+  quizmaster-network:
+    driver: bridge
